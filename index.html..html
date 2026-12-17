@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Operación: cita secreta 💌</title>
+<style>
+:root{--pink:#f6a9c1;--hot:#bd426e;--cream:#fff8f4;--ink:#482d3a;--soft:#fff0f5}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;padding:20px;display:grid;place-items:center;background:radial-gradient(circle at 15% 10%,#ffe0e9,transparent 35%),linear-gradient(145deg,#fff7f0,#ffeaf1);font-family:system-ui,-apple-system,Segoe UI,sans-serif;color:var(--ink)}
+.card{width:min(100%,470px);background:#fff;border:2px solid #f8dce5;border-radius:28px;padding:25px 21px;box-shadow:0 18px 55px #9c42651c;text-align:center;overflow:hidden}
+.pill{display:inline-block;background:var(--soft);color:var(--hot);font-size:11px;font-weight:900;letter-spacing:1.2px;padding:8px 12px;border-radius:30px}
+h1{font-size:clamp(27px,7vw,35px);line-height:1.12;margin:17px 0 10px}
+p{line-height:1.55;color:#795f6b}
+.big{font-size:58px;margin:15px 0}
+button{border:0;border-radius:15px;padding:13px 17px;font-size:15px;font-weight:850;cursor:pointer;transition:.16s}
+.primary{background:var(--hot);color:#fff;box-shadow:0 5px 0 #87304f}
+.primary:active{transform:translateY(3px);box-shadow:0 2px 0 #87304f}
+.secondary{background:#f5edf0;color:#775e69}
+.buttons{display:flex;justify-content:center;align-items:center;gap:13px;flex-wrap:wrap;margin:23px 0 8px;min-height:58px;position:relative}
+.small{font-size:12px;color:#a18b94}
+.hidden{display:none!important}
+.progress{height:8px;background:#f7e7ed;border-radius:20px;margin:18px 0 5px;overflow:hidden}
+.progress span{display:block;height:100%;width:0;background:linear-gradient(90deg,#f5a4bb,#bd426e);transition:width .25s}
+.choices{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:22px 0}
+.choice{background:#fff7f9;color:#674653;border:2px solid #f4dce4;min-height:55px}
+.choice.selected{background:#ffe0e9;border-color:var(--hot);color:var(--hot)}
+.nav{display:flex;gap:12px;margin-top:18px}.nav button{flex:1}
+.story{background:#fff7f9;border-radius:17px;padding:13px;margin:15px 0}
+.result{text-align:left;background:#fff5f8;border-radius:18px;padding:15px;margin:17px 0}
+.result p{margin:8px 0}
+.spark{font-size:25px;letter-spacing:6px}
+</style>
+</head>
+<body>
+<main class="card">
+<section id="intro">
+ <span class="pill">JUEGO EXCLUSIVO · NIVEL 1</span>
+ <div class="big">🕵🏻‍♂️💌</div>
+ <h1>¡Hola, Moisés!</h1>
+ <p>Has sido elegido para una misión secreta. No hay posibilidad de rechazarla… bueno, puedes intentarlo. 👀</p>
+ <div class="story"><strong>Tu misión:</strong><br>Compartir un pequeño panorama conmigo mañana, antes de que tengas que ir a San Fernando.</div>
+ <h2 style="font-size:20px">¿Aceptas la misión?</h2>
+ <div class="buttons" id="buttonArea">
+  <button class="primary" onclick="begin()">¡ACEPTO! 😎</button>
+  <button class="secondary" id="noBtn" onmouseenter="escapeNo()" ontouchstart="escapeNo()" onclick="escapeNo()">No, gracias</button>
+ </div>
+ <p class="small">Advertencia: la opción «no» tiene problemas para quedarse quieta.</p>
+</section>
+
+<section id="game" class="hidden">
+ <span class="pill">OPERACIÓN: PLAN PERFECTO</span>
+ <div class="progress"><span id="bar"></span></div>
+ <p class="small" id="counter">NIVEL 1 DE 3</p>
+ <div class="big" id="levelEmoji">🗓️</div>
+ <h1 id="question"></h1>
+ <p id="subtext"></p>
+ <div class="choices" id="choices"></div>
+ <div class="nav">
+  <button class="secondary" id="back" onclick="previous()">Volver</button>
+  <button class="primary" id="next" onclick="advance()">Continuar ➜</button>
+ </div>
+</section>
+
+<section id="ending" class="hidden">
+ <span class="pill">MISIÓN COMPLETADA</span>
+ <div class="spark">✨ 💗 ✨</div>
+ <div class="big">🧇🍓</div>
+ <h1>¡SORPRESA!</h1>
+ <p>En realidad, quería invitarte a comer waffles conmigo mañana. 🥹💗</p>
+ <div class="result" id="recap"></div>
+ <p><strong>Primero nuestra cita y después San Fernando.</strong><br>¿Qué dices? ¿Vamos? 🤭</p>
+ <button class="primary" onclick="copyPlan()">Enviar mi respuesta 📋</button>
+ <p id="copied" class="small"></p>
+</section>
+</main>
+<script>
+const stages=[
+ {emoji:"⏰",q:"Primera decisión: ¿a qué hora activamos el plan?",sub:"Elige el horario que más te acomode.",key:"hour",opts:["16:00","16:15","16:30","16:45","17:00"]},
+ {emoji:"🎮",q:"Segundo desafío: elige tu recompensa",sub:"No preguntes todavía para qué es. Confía en el proceso. 😌",key:"treat",opts:["Algo dulce 🍓","Algo con chocolate 🍫","Algo rico y contundente 😋","Me dejo sorprender 👀"]},
+ {emoji:"💞",q:"Última decisión: ¿qué hacemos después?",sub:"Esta respuesta puede influir en el nivel de cariño recibido.",key:"after",opts:["Un paseíto 🚶","Quedarnos juntos un ratito 🥰","Lo que tú quieras 💗","Improvisamos 😎"]}
+];
+const answers={hour:"",treat:"",after:""};let level=0;
+function escapeNo(){const b=document.getElementById('noBtn'),a=document.getElementById('buttonArea');let x=(Math.random()-.5)*Math.max(150,a.clientWidth-40),y=(Math.random()-.5)*65;b.style.position='relative';b.style.transform=`translate(${x}px,${y}px)`}
+function begin(){document.getElementById('intro').classList.add('hidden');document.getElementById('game').classList.remove('hidden');draw()}
+function draw(){let s=stages[level];document.getElementById('counter').textContent=`NIVEL ${level+1} DE ${stages.length}`;document.getElementById('bar').style.width=((level+1)/stages.length*100)+'%';document.getElementById('levelEmoji').textContent=s.emoji;document.getElementById('question').textContent=s.q;document.getElementById('subtext').textContent=s.sub;document.getElementById('back').style.visibility=level===0?'hidden':'visible';document.getElementById('next').textContent=level===stages.length-1?'Revelar sorpresa 🎁':'Continuar ➜';document.getElementById('choices').innerHTML=s.opts.map(o=>`<button class="choice ${answers[s.key]===o?'selected':''}" onclick="pick('${s.key}',${JSON.stringify(o)},this)">${o}</button>`).join('')}
+function pick(k,v,b){answers[k]=v;document.querySelectorAll('.choice').forEach(x=>x.classList.remove('selected'));b.classList.add('selected')}
+function advance(){if(!answers[stages[level].key]){alert('¡Debes elegir una opción para desbloquear el siguiente nivel! 😌');return}if(level<stages.length-1){level++;draw()}else reveal()}
+function previous(){if(level>0){level--;draw()}}
+function reveal(){document.getElementById('game').classList.add('hidden');document.getElementById('ending').classList.remove('hidden');document.getElementById('recap').innerHTML=`<p>📅 <strong>Cuándo:</strong> Mañana, viernes 18 de diciembre</p><p>⏰ <strong>Hora elegida:</strong> ${answers.hour}</p><p>🍓 <strong>Tu antojo:</strong> ${answers.treat}</p><p>💗 <strong>Después:</strong> ${answers.after}</p>`}
+function copyPlan(){let t=`¡Misión aceptada! 💗 Mañana, viernes 18 de diciembre, a las ${answers.hour}. Tu elección: ${answers.treat}. Después: ${answers.after}. ¡Vamos por esos waffles! 🧇`;let p=document.getElementById('copied');if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(()=>p.textContent='¡Copiado! Ahora confirma la misión conmigo 🤭').catch(()=>p.textContent=t)}else p.textContent=t}
+</script>
+</body>
+</html>
